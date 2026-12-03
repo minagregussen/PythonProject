@@ -12,6 +12,9 @@ print("Missing values:", df.isnull().sum())
 
 # Select analysis period: one full year, not one month
 df = df[df["date"].between("2024-01-01", "2024-12-31")]
+days = df["date"].nunique()
+if days < 365:
+    print(f"WARNING: only {days} days of data in this period, so this is not a full year.")
 
 # Calculate average electricity prices
 # First the average per day, then the average of the days.
