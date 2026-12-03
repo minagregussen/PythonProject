@@ -1,4 +1,4 @@
-parameter,value,unit
+parameter,value,unit,source
 group_annual_electricity,22700000,kWh,Moelven 2024
 group_annual_timber_production,2000000,m3,Moelven 2024
 annual_production,110000,m3,Mjosbruket reference
