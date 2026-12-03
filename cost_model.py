@@ -1,5 +1,6 @@
 import pandas as pd
 from pathlib import Path
+import math
 
 file_path = Path(__file__).parent / "data" / "electricity_prices_test.csv"
 
@@ -22,7 +23,20 @@ ranking = average_prices.sort_values()
 print("Average electricity prices (NOK/kWh):")
 print(ranking)
 
-annual_consumption = float(input("Enter annual electricity consumption (GWh): "))
+while True:
+    try:
+        annual_consumption = float(
+            input("Enter annual electricity consumption (GWh): ").replace(",", ".")
+        )
+
+        if not math.isfinite(annual_consumption) or annual_consumption <= 0:
+            print("Please enter a positive number.")
+        else:
+            break
+
+    except ValueError:
+        print("Invalid input. Please enter a number.")
+
 consumption_kwh = annual_consumption * 1_000_000
 
 annual_costs = average_prices * consumption_kwh
