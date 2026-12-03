@@ -2,57 +2,117 @@ import pandas as pd
 from pathlib import Path
 import math
 
-file_path = Path(__file__).parent / "data" / "electricity_prices_test.csv"
 
-df = pd.read_csv(file_path)
+# Load electricity price data
+def load_data():
+    file_path = Path(__file__).parent / "data" / "electricity_prices_test.csv"
+    df = pd.read_csv(file_path)
+    return df
 
-print(df.head())
-print("Number of observations:", len(df))
-print("Missing values:", df.isnull().sum())
-
-# Select analysis period
-df = df[df["date"].between("2024-01-01", "2024-01-31")]
 
 # Calculate average electricity prices
-average_prices = df.groupby("region")["NOK_per_kWh"].mean()
 
-# Rank electricity price regions
-ranking = average_prices.sort_values()
+def calculate_average_prices(df, start_date, end_date):
+    df = df[df["date"].between(start_date, end_date)].copy()
 
-# Display results
-print("Average electricity prices (NOK/kWh):")
-print(ranking)
+    if df.empty:
+        raise ValueError("No data available for the selected period.")
 
-while True:
-    try:
-        annual_consumption = float(
-            input("Enter annual electricity consumption (GWh): ").replace(",", ".")
-        )
+    df["time_start"] = pd.to_datetime(df["time_start"], utc=True)
+    df["time_end"] = pd.to_datetime(df["time_end"], utc=True)
 
-        if not math.isfinite(annual_consumption) or annual_consumption <= 0:
-            print("Please enter a positive number.")
-        else:
-            break
+    df["duration_hours"] = (
+        df["time_end"] - df["time_start"]
+    ).dt.total_seconds() / 3600
 
-    except ValueError:
-        print("Invalid input. Please enter a number.")
+    df["weighted_price"] = df["NOK_per_kWh"] * df["duration_hours"]
 
-consumption_kwh = annual_consumption * 1_000_000
+    average_prices = (
+        df.groupby("region")["weighted_price"].sum()
+        / df.groupby("region")["duration_hours"].sum()
+    )
 
-annual_costs = average_prices * consumption_kwh
+    return average_prices
 
-annual_costs = annual_costs.sort_values()
 
-print("Estimated annual electricity costs (NOK):")
-print(annual_costs.map(lambda x: f"{x:,.2f}"))
 
-cheapest_region = annual_costs.idxmin()
-cheapest_cost = annual_costs.min()
+# Get user input
+def get_user_input():
+    while True:
+        try:
+            annual_consumption = float(
+                input("Enter annual electricity consumption (GWh): ").replace(",", ".")
+            )
 
-print("Recommended region:", cheapest_region)
-print(f"Estimated annual cost: {cheapest_cost:,.2f} NOK")
+            if not math.isfinite(annual_consumption) or annual_consumption <= 0:
+                print("Please enter a positive number.")
+            else:
+                return annual_consumption
 
-cost_difference = annual_costs - cheapest_cost
+        except ValueError:
+            print("Invalid input. Please enter a number.")
 
-print("Additional annual cost compared to cheapest region:")
-print(cost_difference.map(lambda x: f"{x:,.2f}"))
+
+# Calculate annual electricity costs
+def calculate_annual_costs(average_prices, annual_consumption):
+    if not math.isfinite(annual_consumption) or annual_consumption <= 0:
+        raise ValueError("Consumption must be a positive number.")
+
+    consumption_kwh = annual_consumption * 1_000_000
+
+    annual_costs = average_prices * consumption_kwh
+
+    return annual_costs.sort_values()
+
+
+# Recommend cheapest region
+def recommend_region(annual_costs):
+    cheapest_region = annual_costs.idxmin()
+    cheapest_cost = annual_costs.min()
+
+    return cheapest_region, cheapest_cost
+
+
+# Calculate cost differences
+def calculate_cost_difference(annual_costs):
+    cheapest_cost = annual_costs.min()
+
+    cost_difference = annual_costs - cheapest_cost
+
+    return cost_difference
+
+
+# Main program
+if __name__ == "__main__":
+    df = load_data()
+
+    print(df.head())
+    print("Number of observations:", len(df))
+    print("Missing values:", df.isnull().sum())
+
+    start_date = "2024-01-01"
+    end_date = "2024-01-31"
+
+    average_prices = calculate_average_prices(df, start_date, end_date)
+
+    ranking = average_prices.sort_values()
+
+    print("Average electricity prices (NOK/kWh):")
+    print(ranking)
+
+    annual_consumption = get_user_input()
+
+    annual_costs = calculate_annual_costs(average_prices, annual_consumption)
+
+    print("Estimated annual electricity costs (NOK):")
+    print(annual_costs.map(lambda x: f"{x:,.2f}"))
+
+    cheapest_region, cheapest_cost = recommend_region(annual_costs)
+
+    print("Recommended region:", cheapest_region)
+    print(f"Estimated annual cost: {cheapest_cost:,.2f} NOK")
+
+    cost_difference = calculate_cost_difference(annual_costs)
+
+    print("Additional annual cost compared to cheapest region:")
+    print(cost_difference.map(lambda x: f"{x:,.2f}"))
