@@ -10,11 +10,14 @@ print(df.head())
 print("Number of observations:", len(df))
 print("Missing values:", df.isnull().sum())
 
-# Select analysis period
-df = df[df["date"].between("2024-01-01", "2024-01-31")]
+# Select analysis period: one full year, not one month
+df = df[df["date"].between("2024-01-01", "2024-12-31")]
 
 # Calculate average electricity prices
-average_prices = df.groupby("region")["NOK_per_kWh"].mean()
+# First the average per day, then the average of the days.
+# (From Oct 2025 a day has 96 prices instead of 24, so this keeps every day equal.)
+daily_prices = df.groupby(["region", "date"])["NOK_per_kWh"].mean()
+average_prices = daily_prices.groupby("region").mean()
 
 # Rank electricity price regions
 ranking = average_prices.sort_values()
