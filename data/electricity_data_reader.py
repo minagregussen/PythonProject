@@ -4,26 +4,57 @@ import time
 from pathlib import Path
 
 regions = ["NO1", "NO2", "NO3", "NO4", "NO5"]
-dates = pd.date_range("2026-01-01", "2026-01-07")
+dates = pd.date_range("2022-01-01", "2025-12-31")
 
-all_data = []
+file_path = Path(__file__).parent / "electricity_prices.csv"
 
-for date in dates:
-    for region in regions:
-        year = date.strftime("%Y")
-        day = date.strftime("%m-%d")
-        url = f"https://www.hvakosterstrommen.no/api/v1/prices/{year}/{day}_{region}.json"
-        response = requests.get(url, timeout=30)
-        response.raise_for_status()
+# Check existing data
+completed = set()
 
-        data = response.json()
+if file_path.exists():
+    existing_data = pd.read_csv(file_path)
+    completed = set(zip(
+        existing_data["date"],
+        existing_data["region"]
+    ))
 
-        for item in data:
-         item["region"] = region
-         all_data.append(item)
+# Download missing data
+with requests.Session() as session:
+    for date in dates:
+        for region in regions:
 
-         print(f"Download data for {region}")
+            date_string = date.strftime("%Y-%m-%d")
+
+            if (date_string, region) in completed:
+                continue
+
+            url = f"https://www.hvakosterstrommen.no/api/v1/prices/{date:%Y/%m-%d}_{region}.json"
+
+            try:
+                response = session.get(url, timeout=30)
+                response.raise_for_status()
+
+                df = pd.DataFrame(response.json())
+                df["region"] = region
+                df["date"] = date_string
+
+                df.to_csv(
+                    file_path,
+                    mode="a",
+                    header=not file_path.exists(),
+                    index=False
+                )
+
+                print(f"Downloaded {date_string} - {region}")
+
+            except requests.RequestException as error:
+                print(f"Failed: {date_string} - {region}")
+                print(error)
+                raise SystemExit(1)
+
+            time.sleep(1)
+
+print("Download complete!")
 
 
-print(all_data)
 
