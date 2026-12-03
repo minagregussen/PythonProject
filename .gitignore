@@ -1,0 +1,18 @@
+# PyCharm settings (personal to each laptop)
+.idea/
+
+# Virtual environment
+.venv/
+venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Big raw download (anyone can re-create it with the reader)
+electricity_prices.csv
+
+# Mac / Windows junk
+.DS_Store
+Thumbs.db
