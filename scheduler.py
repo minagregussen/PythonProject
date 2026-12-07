@@ -17,7 +17,10 @@ def find_cheapest_block(day, hours_needed):
 
 
 if __name__ == "__main__":
-    file_path = Path(__file__).parent / "data" / "electricity_prices_test.csv"
+    file_path = Path(__file__).parent / "data" / "electricity_prices.csv"
+    if not file_path.exists():
+        print("Full data not found, using test data instead.")
+        file_path = Path(__file__).parent / "data" / "electricity_prices_test.csv"
     df = pd.read_csv(file_path)
 
     # Ask the user for zone, day and how many hours the job needs
