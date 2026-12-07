@@ -5,7 +5,7 @@ import math
 
 # Load electricity price data
 def load_data():
-    file_path = Path(__file__).parent / "data" / "electricity_prices_test.csv"
+    file_path = Path(__file__).parent / "data" / "electricity_prices.csv"
     df = pd.read_csv(file_path)
     return df
 
@@ -90,8 +90,8 @@ if __name__ == "__main__":
     print("Number of observations:", len(df))
     print("Missing values:", df.isnull().sum())
 
-    start_date = "2024-01-01"
-    end_date = "2024-01-31"
+    start_date = "2022-01-01"
+    end_date = "2025-12-31"
 
     average_prices = calculate_average_prices(df, start_date, end_date)
 
@@ -116,3 +116,32 @@ if __name__ == "__main__":
 
     print("Additional annual cost compared to cheapest region:")
     print(cost_difference.map(lambda x: f"{x:,.2f}"))
+
+
+    # Sensitivity analysis excluding DST transition days
+    dst_dates = [
+        "2022-10-30",
+        "2023-10-29",
+        "2024-10-27",
+        "2025-10-26"
+    ]
+
+    filtered_df = df[~df["date"].isin(dst_dates)]
+
+    adjusted_prices = calculate_average_prices(
+        filtered_df, start_date, end_date
+    )
+
+    adjusted_costs = calculate_annual_costs(
+        adjusted_prices, annual_consumption
+    )
+
+    print("Sensitivity analysis:")
+    print(adjusted_costs.map(lambda x: f"{x:,.2f}"))
+
+    print("Difference from original results (NOK):")
+    print((adjusted_costs - annual_costs).map(lambda x: f"{x:,.2f}"))
+
+    print("Recommended region after excluding DST days:")
+    print(adjusted_costs.idxmin())
+
