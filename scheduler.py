@@ -4,10 +4,34 @@ from pathlib import Path
 file_path = Path(__file__).parent / "data" / "electricity_prices_test.csv"
 df = pd.read_csv(file_path)
 
-# Choose zone, day and how many hours the job needs
-region = "NO1"
-date = "2024-01-15"
-hours_needed = 4
+# Ask the user for zone, day and how many hours the job needs
+while True:
+    region = input("Zone (NO1-NO5): ").strip().upper()
+    if region in ["NO1", "NO2", "NO3", "NO4", "NO5"]:
+        break
+    print("Please type NO1, NO2, NO3, NO4 or NO5.")
+
+
+while True:
+    date = input("Date (YYYY-MM-DD), e.g. 2024-01-15: ").strip()
+    try:
+        date = pd.Timestamp(date).strftime("%Y-%m-%d")
+        has_data = ((df["region"] == region) & (df["date"] == date)).any()
+        if has_data:
+            break
+        print(f"No price data for {region} on {date}. Try another date.")
+    except ValueError:
+        print("Invalid date. Use the format YYYY-MM-DD.")
+
+
+while True:
+    try:
+        hours_needed = int(input("Hours the job needs (1-24), e.g. 16 for one shift: "))
+        if 1 <= hours_needed <= 24:
+            break
+        print("Please enter a number from 1 to 24.")
+    except ValueError:
+        print("Invalid input. Please enter a whole number.")
 
 # Keep only that zone and day
 day = df[(df["region"] == region) & (df["date"] == date)]
