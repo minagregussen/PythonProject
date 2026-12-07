@@ -18,6 +18,11 @@ def calculate_average_prices(df, start_date, end_date):
     if df.empty:
         raise ValueError("No data available for the selected period.")
 
+    days = df["date"].nunique()
+    if days < 365:
+        print(f"Warning: only {days} days of data, the annual cost is an estimate.")
+    
+    
     df["time_start"] = pd.to_datetime(df["time_start"], utc=True)
     df["time_end"] = pd.to_datetime(df["time_end"], utc=True)
 
