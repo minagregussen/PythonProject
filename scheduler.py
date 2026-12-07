@@ -12,8 +12,11 @@ hours_needed = 4
 # Keep only that zone and day
 day = df[(df["region"] == region) & (df["date"] == date)]
 
-# Sort from cheapest to most expensive and take the cheapest hours
-cheapest = day.sort_values("NOK_per_kWh").head(hours_needed)
+# Find the cheapest block of hours in a row (the job cannot stop and start)
+day = day.sort_values("time_start").reset_index(drop=True)
+block_average = day["NOK_per_kWh"].rolling(hours_needed).mean()
+end = block_average.idxmin()
+cheapest = day.iloc[end - hours_needed + 1 : end + 1]
 
 print(f"Cheapest {hours_needed} hours in {region} on {date}:")
 print(cheapest[["time_start", "NOK_per_kWh"]])
