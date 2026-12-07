@@ -58,3 +58,5 @@ if __name__ == "__main__":
     print(cheapest[["time_start", "NOK_per_kWh"]])
     print(f"Average price: {cheapest['NOK_per_kWh'].mean():.3f} NOK/kWh")
     print(f"Day average:   {day['NOK_per_kWh'].mean():.3f} NOK/kWh")
+    saving = (1 - cheapest["NOK_per_kWh"].mean() / day["NOK_per_kWh"].mean()) * 100
+    print(f"Saving vs. day average: {saving:.1f} %")
