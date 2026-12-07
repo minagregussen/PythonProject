@@ -1,48 +1,57 @@
 import pandas as pd
 from pathlib import Path
 
-file_path = Path(__file__).parent / "data" / "electricity_prices_test.csv"
-df = pd.read_csv(file_path)
 
-# Ask the user for zone, day and how many hours the job needs
-while True:
-    region = input("Zone (NO1-NO5): ").strip().upper()
-    if region in ["NO1", "NO2", "NO3", "NO4", "NO5"]:
-        break
-    print("Please type NO1, NO2, NO3, NO4 or NO5.")
+def find_cheapest_block(day, hours_needed):
+    """Return the cheapest block of hours in a row for one day.
+
+    day: the price rows for one zone and one date.
+    hours_needed: how many hours the job must run without stopping.
+    """
+    if hours_needed > len(day):
+        raise ValueError(f"The day only has {len(day)} hours of data.")
+    day = day.sort_values("time_start").reset_index(drop=True)
+    block_average = day["NOK_per_kWh"].rolling(hours_needed).mean()
+    end = block_average.idxmin()
+    return day.iloc[end - hours_needed + 1 : end + 1]
 
 
-while True:
-    date = input("Date (YYYY-MM-DD), e.g. 2024-01-15: ").strip()
-    try:
-        date = pd.Timestamp(date).strftime("%Y-%m-%d")
-        has_data = ((df["region"] == region) & (df["date"] == date)).any()
-        if has_data:
+if __name__ == "__main__":
+    file_path = Path(__file__).parent / "data" / "electricity_prices_test.csv"
+    df = pd.read_csv(file_path)
+
+    # Ask the user for zone, day and how many hours the job needs
+    while True:
+        region = input("Zone (NO1-NO5): ").strip().upper()
+        if region in ["NO1", "NO2", "NO3", "NO4", "NO5"]:
             break
-        print(f"No price data for {region} on {date}. Try another date.")
-    except ValueError:
-        print("Invalid date. Use the format YYYY-MM-DD.")
+        print("Please type NO1, NO2, NO3, NO4 or NO5.")
 
+    while True:
+        date = input("Date (YYYY-MM-DD), e.g. 2024-01-15: ").strip()
+        try:
+            date = pd.Timestamp(date).strftime("%Y-%m-%d")
+            has_data = ((df["region"] == region) & (df["date"] == date)).any()
+            if has_data:
+                break
+            print(f"No price data for {region} on {date}. Try another date.")
+        except ValueError:
+            print("Invalid date. Use the format YYYY-MM-DD.")
 
-while True:
-    try:
-        hours_needed = int(input("Hours the job needs (1-24), e.g. 16 for one shift: "))
-        if 1 <= hours_needed <= 24:
-            break
-        print("Please enter a number from 1 to 24.")
-    except ValueError:
-        print("Invalid input. Please enter a whole number.")
+    while True:
+        try:
+            hours_needed = int(input("Hours the job needs (1-24), e.g. 16 for one shift: "))
+            if 1 <= hours_needed <= 24:
+                break
+            print("Please enter a number from 1 to 24.")
+        except ValueError:
+            print("Invalid input. Please enter a whole number.")
 
-# Keep only that zone and day
-day = df[(df["region"] == region) & (df["date"] == date)]
+    # Keep only that zone and day, then find the cheapest block
+    day = df[(df["region"] == region) & (df["date"] == date)]
+    cheapest = find_cheapest_block(day, hours_needed)
 
-# Find the cheapest block of hours in a row (the job cannot stop and start)
-day = day.sort_values("time_start").reset_index(drop=True)
-block_average = day["NOK_per_kWh"].rolling(hours_needed).mean()
-end = block_average.idxmin()
-cheapest = day.iloc[end - hours_needed + 1 : end + 1]
-
-print(f"Cheapest {hours_needed} hours in {region} on {date}:")
-print(cheapest[["time_start", "NOK_per_kWh"]])
-print(f"Average price: {cheapest['NOK_per_kWh'].mean():.3f} NOK/kWh")
-print(f"Day average:   {day['NOK_per_kWh'].mean():.3f} NOK/kWh")
+    print(f"Cheapest {hours_needed} hours in {region} on {date}:")
+    print(cheapest[["time_start", "NOK_per_kWh"]])
+    print(f"Average price: {cheapest['NOK_per_kWh'].mean():.3f} NOK/kWh")
+    print(f"Day average:   {day['NOK_per_kWh'].mean():.3f} NOK/kWh")
