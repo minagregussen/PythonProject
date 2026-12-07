@@ -107,3 +107,14 @@ print(overlaps[
      "previous_end", "gap_minutes"]
 ].to_string(index=False))
 
+# Investigate duplicate timestamps
+duplicates = df[df.duplicated(
+    subset=["region", "time_start"],
+    keep=False
+)]
+
+print("Details of duplicate observations:")
+
+print(duplicates[
+    ["region", "date", "time_start", "time_end", "NOK_per_kWh"]
+].to_string(index=False))

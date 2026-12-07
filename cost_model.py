@@ -6,6 +6,9 @@ import math
 # Load electricity price data
 def load_data():
     file_path = Path(__file__).parent / "data" / "electricity_prices.csv"
+    if not file_path.exists():
+        print("Full data not found, using test data instead.")
+        file_path = Path(__file__).parent / "data" / "electricity_prices_test.csv"
     df = pd.read_csv(file_path)
     return df
 
@@ -21,8 +24,8 @@ def calculate_average_prices(df, start_date, end_date):
     days = df["date"].nunique()
     if days < 365:
         print(f"Warning: only {days} days of data, the annual cost is an estimate.")
-    
-    
+
+
     df["time_start"] = pd.to_datetime(df["time_start"], utc=True)
     df["time_end"] = pd.to_datetime(df["time_end"], utc=True)
 
@@ -149,4 +152,5 @@ if __name__ == "__main__":
 
     print("Recommended region after excluding DST days:")
     print(adjusted_costs.idxmin())
+
 

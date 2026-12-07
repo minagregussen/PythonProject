@@ -11,7 +11,6 @@ __pycache__/
 .pytest_cache/
 
 # Big raw download (anyone can re-create it with the reader)
-electricity_prices.csv
 
 # Mac / Windows junk
 .DS_Store
