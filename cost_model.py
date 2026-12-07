@@ -6,6 +6,9 @@ import math
 # Load electricity price data
 def load_data():
     file_path = Path(__file__).parent / "data" / "electricity_prices.csv"
+    if not file_path.exists():
+        print("Full data not found, using test data instead.")
+        file_path = Path(__file__).parent / "data" / "electricity_prices_test.csv"
     df = pd.read_csv(file_path)
     return df
 from pathlib import Path
