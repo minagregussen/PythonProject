@@ -328,8 +328,35 @@ def run_risk_analysis(
 if __name__ == "__main__":
     df = load_data()
 
-    start_date = "2022-01-01"
-    end_date = "2025-12-31"
+    while True:
+        try:
+            start_date = input(
+                "Start date (YYYY-MM-DD): "
+            ).strip()
+
+            end_date = input(
+                "End date (YYYY-MM-DD): "
+            ).strip()
+
+            annual_consumption = float(
+                input("Annual electricity consumption (GWh): ")
+            )
+
+            price_threshold = float(
+                input("High price threshold (NOK/kWh): ")
+            )
+
+            validate_risk_input(
+                df, start_date, end_date, price_threshold
+            )
+
+            if not math.isfinite(annual_consumption) or annual_consumption <= 0:
+                raise ValueError("Annual consumption must be positive and finite.")
+
+            break
+
+        except ValueError as error:
+            print(f"Invalid input: {error}")
 
     volatility = calculate_price_volatility(
         df, start_date, end_date
@@ -352,7 +379,6 @@ if __name__ == "__main__":
     print("Maximum electricity prices (NOK/kWh):")
     print(maximum_prices)
 
-    annual_consumption = 100
 
     annual_cost_variation = calculate_annual_cost_variation(
         df, annual_consumption
@@ -370,7 +396,6 @@ if __name__ == "__main__":
         float_format=lambda x: f"{x:,.2f}"
     ))
 
-    price_threshold = 2.0
 
     high_price_probability = calculate_high_price_probability(
         df, start_date, end_date, price_threshold
