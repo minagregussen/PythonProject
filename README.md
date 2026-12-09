@@ -1,7 +1,10 @@
-# Electricity price zones NO1-NO5: cost comparison and shift scheduler
+# Electricity price zones NO1-NO5: cost, risk and shift scheduling for a sawmill
 ITID4002 Programming for Managers, group portfolio
 
-Case: a sawmill (based on public Moelven figures) that wants to know what its electricity costs in each Norwegian price zone, and when to run a 16-hour shift to pay as little as possible.
+Case: Moelven Mjøsbruket, a sawmill (public Moelven figures plus synthetic values). The program answers three questions for the plant manager and production planner:
+1. What does our electricity cost in each Norwegian price zone (NO1-NO5)?
+2. How much does that cost vary from year to year (risk)?
+3. When should we run a 16-hour shift to pay as little as possible?
 
 ## Quick start
     pip install -r requirements.txt
@@ -12,27 +15,34 @@ The menu:
 | Choice | What it does | User story |
 |---|---|---|
 | 1 | Compare the yearly spot-price cost in NO1-NO5 for a consumption you type in (GWh) | #4 Cost model |
-| 2 | Find the cheapest block of hours in a row for a zone, date and job length, and the saving in % | #5 Scheduler |
-| 3 | Check the data: zones, intervals, gaps, overlaps, duplicates | #6 Data validation |
+| 2 | Find the cheapest block of hours in a row for a zone, date and job length, the saving vs. the day average, and vs. a normal 06:00 start | #5 Scheduler |
+| 3 | Check the data: zones, intervals, gaps, overlaps, duplicates, all 5 zones every day | #6 Data validation |
+| 4 | Price risk per zone: volatility, P95, highest price, share of high-price hours, and how much the yearly cost changes 2022-2025 | Risk analysis |
+| 5 | The sawmill case: yearly consumption from the production parameters, cost and risk per zone, recommended zone | Industrial case |
 | 0 | Quit | |
 
-## Try this (examples for the examiner)
-- **Choice 1**, type `2,5` → yearly cost per zone, cheapest zone, extra cost of the others.
-- **Choice 2**, type `NO1`, `2024-01-15`, `16` → 00:00-15:00, average 0.906 NOK/kWh, saving 7.8 % vs. the day average.
+## Try this (examples)
+- **Choice 1**, type `11,25` (the sawmill's yearly use in GWh) → yearly cost per zone, cheapest zone, extra cost of the others.
+- **Choice 2**, type `NO1`, `2024-01-15`, `16` → 00:00-15:00 at 0.906 NOK/kWh. Saving 7.8 % vs. the day average (0.983) and 15.1 % vs. a normal 06:00 start (1.067).
 - **Choice 2**, type a wrong zone (`NO9`) or date (`2024-13-01`) → a clear message and a new question.
-- **Choice 3** → "Region validation passed", "Interval validation passed".
+- **Choice 3** → all checks print "passed".
+- **Choice 4**, type `2022-01-01`, `2025-12-31`, `11.25`, `1.5` → risk table per zone. Use a dot as decimal sign here.
+- **Choice 5** → the sawmill uses about 11.25 GWh a year (110,000 m³ × 100 kWh/m³). Average yearly cost 2022-2025: NO4 about 2.7 MNOK, NO2 about 12.3 MNOK. NO2 varied from 6.5 MNOK (2024) to 23.9 MNOK (2022). Recommended zone: NO4.
 
 ## Tests
     python -m pytest
 
-13 automated tests (cost model and scheduler), all passing.
+36 automated tests (cost model, scheduler, risk model, industrial case), all passing.
 
 ## Files
 | File | Purpose |
 |---|---|
 | `main.py` | Start here: menu |
 | `cost_model.py` | Cost comparison between zones |
-| `scheduler.py` | Cheapest continuous block of hours |
+| `scheduler.py` | Cheapest continuous block of hours, compared with the 06:00 standard start |
+| `risk_model.py` | Price and cost risk per zone |
+| `production_model.py` | Yearly production, energy use (GWh) and average power (kW) from the production parameters |
+| `industrial_case.py` | Puts it together for the sawmill: cost, risk and recommended zone |
 | `data/electricity_data_reader.py` | Downloads prices from the API (can be stopped and restarted) |
 | `data/data_validation.py` | Checks the data |
 | `data/electricity_prices.csv` | Full data 2022-2025 (175,320 rows) |
@@ -43,8 +53,10 @@ The menu:
 ## Assumptions and limitations
 - Only the spot price is counted. Grid tariff, fees and VAT are not included.
 - The cost model assumes consumption is spread evenly over the year.
-- The scheduler looks at one day at a time (1-24 hours).
+- The scheduler looks at one day at a time (1-24 hours) and assumes the shift can be moved freely.
 - On the last Sunday in October the API gives one 2-hour row (clocks go back). A block that includes it is one hour longer than asked.
+- Choice 4 only accepts a dot as decimal sign (`11.25`, not `11,25`).
+- Choice 4 and 5 need the full data file (`data/electricity_prices.csv`).
 - Prices are historical, not forecasts.
 
 ## Data source
