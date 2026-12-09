@@ -60,3 +60,15 @@ if __name__ == "__main__":
     print(f"Day average:   {day['NOK_per_kWh'].mean():.3f} NOK/kWh")
     saving = (1 - cheapest["NOK_per_kWh"].mean() / day["NOK_per_kWh"].mean()) * 100
     print(f"Saving vs. day average: {saving:.1f} %")
+
+    # Compare with the normal shift start at 06:00
+    day = day.sort_values("time_start").reset_index(drop=True)
+    if 6 + hours_needed <= len(day):
+        standard = day.iloc[6 : 6 + hours_needed]
+        standard_price = standard["NOK_per_kWh"].mean()
+        saving_standard = (1 - cheapest["NOK_per_kWh"].mean() / standard_price) * 100
+        print(f"Normal start 06:00:   {standard_price:.3f} NOK/kWh")
+        print(f"Saving vs. normal start: {saving_standard:.1f} %")
+    else:
+        print("A shift this long cannot start at 06:00 and end the same day.")
+        
