@@ -416,8 +416,6 @@ if __name__ == "__main__":
         annual_consumption, price_threshold
     )
 
-    print("Available risk analysis results:")
-    print(results.keys())
     validate_annual_data_coverage(df)
     print("Annual data coverage validated successfully.")
 
