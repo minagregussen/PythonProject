@@ -2,6 +2,8 @@
 import streamlit as st
 import pandas as pd
 
+from scheduler import find_cheapest_block
+
 from risk_model import run_risk_analysis
 
 from production_model import (
@@ -110,10 +112,11 @@ cost_difference = annual_costs.max() - annual_costs.min()
 
 
 # Dashboard navigation
-location_tab, risk_tab, case_tab = st.tabs([
+location_tab, risk_tab, case_tab, schedule_tab = st.tabs([
     "Location analysis",
     "Risk analysis",
-    "Industrial case"
+    "Industrial case",
+    "Production scheduling"
 ])
 
 
@@ -351,3 +354,180 @@ with case_tab:
         "costs only. Other factors, such as grid capacity, "
         "transport and labour costs, are not included."
     )
+
+# PRODUCTION SCHEDULING
+with schedule_tab:
+    st.header("Production scheduling")
+
+    st.write(
+        "Identify the cheapest consecutive production "
+        "hours based on historical electricity prices."
+    )
+
+    col1, col2, col3 = st.columns(3)
+
+    region = col1.selectbox(
+        "Price region",
+        ["NO1", "NO2", "NO3", "NO4", "NO5"]
+    )
+
+    selected_date = col2.date_input(
+        "Production date",
+        value=pd.Timestamp("2024-01-15").date(),
+        min_value=pd.Timestamp("2022-01-01").date(),
+        max_value=pd.Timestamp("2025-12-31").date()
+    )
+
+    hours_needed = col3.number_input(
+        "Production hours",
+        min_value=1,
+        max_value=24,
+        value=16,
+        step=1
+    )
+
+    day = df[
+        (df["region"] == region)
+        & (df["date"] == str(selected_date))
+    ].copy()
+
+    if day.empty:
+        st.warning("No electricity price data available.")
+
+    else:
+        day["start_utc"] = pd.to_datetime(
+            day["time_start"], utc=True
+        )
+
+        day["end_utc"] = pd.to_datetime(
+            day["time_end"], utc=True
+        )
+
+        day = day.sort_values("start_utc").reset_index(drop=True)
+
+        durations = (
+            day["end_utc"] - day["start_utc"]
+        ).dt.total_seconds() / 3600
+
+        consecutive = (
+            day["start_utc"].iloc[1:].reset_index(drop=True)
+            == day["end_utc"].iloc[:-1].reset_index(drop=True)
+        ).all()
+
+        if len(day) != 24 or not durations.eq(1).all() or not consecutive:
+            st.warning(
+                "Scheduling is unavailable for days with "
+                "irregular electricity price intervals."
+            )
+
+        else:
+            cheapest = find_cheapest_block(
+                day, int(hours_needed)
+            )
+
+            cheapest_price = cheapest["NOK_per_kWh"].mean()
+            daily_price = day["NOK_per_kWh"].mean()
+
+            optimal_start = cheapest["time_start"].iloc[0][11:16]
+            optimal_end = cheapest["time_end"].iloc[-1][11:16]
+
+            col1, col2, col3 = st.columns(3)
+
+            col1.metric(
+                "Optimal production period",
+                f"{optimal_start} - {optimal_end}"
+            )
+
+            col2.metric(
+                "Optimal average price",
+                f"{cheapest_price:.3f} NOK/kWh"
+            )
+
+            col3.metric(
+                "Daily average price",
+                f"{daily_price:.3f} NOK/kWh"
+            )
+
+            st.subheader("Hourly electricity prices")
+
+            chart_data = day.copy()
+            chart_data["Hour"] = (
+                chart_data["time_start"].str[11:16]
+            )
+
+            st.bar_chart(
+                chart_data.set_index("Hour")["NOK_per_kWh"]
+            )
+
+            st.subheader("Optimal production hours")
+
+            st.dataframe(
+                cheapest[[
+                    "time_start",
+                    "time_end",
+                    "NOK_per_kWh"
+                ]]
+            )
+
+            st.caption(
+                "Historical scheduling analysis assuming "
+                "constant electricity demand during production."
+            )
+
+            # Compare with standard production hours
+            st.subheader("Potential electricity cost savings")
+
+            if 6 + hours_needed <= len(day):
+                standard = day.iloc[6:6 + int(hours_needed)]
+                standard_price = standard["NOK_per_kWh"].mean()
+
+                price_saving = standard_price - cheapest_price
+
+                col1, col2, col3 = st.columns(3)
+
+                col1.metric(
+                    "Standard shift average price",
+                    f"{standard_price:.3f} NOK/kWh"
+                )
+
+                col2.metric(
+                    "Price saving",
+                    f"{price_saving:.3f} NOK/kWh"
+                )
+
+                if standard_price > 0:
+                    saving_percentage = (
+                        price_saving / standard_price
+                    ) * 100
+
+                    col3.metric(
+                        "Relative saving",
+                        f"{saving_percentage:.2f}%"
+                    )
+                else:
+                    col3.metric("Relative saving", "N/A")
+
+                if scenario == "Moelven Mjosbruket":
+                    power_demand = production["power_demand"]
+
+                    shift_saving = (
+                        price_saving
+                        * power_demand
+                        * hours_needed
+                    )
+
+                    st.metric(
+                        "Estimated saving per shift",
+                        f"{shift_saving:,.2f} NOK"
+                    )
+
+                    st.caption(
+                        "Assumes constant production power demand. "
+                        "Excludes additional labour and startup costs."
+                    )
+
+            else:
+                st.info(
+                    "The selected shift cannot start at "
+                    "06:00 and finish on the same day."
+                )
