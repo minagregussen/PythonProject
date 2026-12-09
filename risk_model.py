@@ -303,28 +303,6 @@ def run_risk_analysis(
         "annual_cost_risk": annual_risk
     }
 
-def run_risk_analysis(
-    df, start_date, end_date,
-    annual_consumption, price_threshold
-):
-    price_risk = calculate_risk_summary(
-        df, start_date, end_date, price_threshold
-    )
-
-    annual_costs = calculate_annual_cost_variation(
-        df, annual_consumption
-    )
-
-    annual_risk = calculate_annual_cost_risk(
-        annual_costs
-    )
-
-    return {
-        "price_risk": price_risk,
-        "annual_costs": annual_costs,
-        "annual_cost_risk": annual_risk
-    }
-
 if __name__ == "__main__":
     df = load_data()
 
