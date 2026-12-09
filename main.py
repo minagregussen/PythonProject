@@ -13,6 +13,7 @@ Electricity prices NO1-NO5
 2  Find the cheapest hours for a shift
 3  Check the data
 4  Analyze electricity price risk
+5  Sawmill case: cost and risk for Moelven Mjøsbruket
 0  Quit
 """
 
@@ -21,12 +22,13 @@ PROGRAMS = {
     "2": FOLDER / "scheduler.py",
     "3": FOLDER / "data" / "data_validation.py",
     "4": FOLDER / "risk_model.py",
+    "5": FOLDER / "industrial_case.py",
 }
 
 if __name__ == "__main__":
     while True:
         print(MENU)
-        choice = input("Choose 0-4: ").strip()
+        choice = input("Choose 0-5: ").strip()
 
         if choice == "0":
             print("Goodbye!")
@@ -38,4 +40,4 @@ if __name__ == "__main__":
                 run_name="__main__"
             )
         else:
-            print("Please type 0, 1, 2, 3 or 4.")
+            print("Please type 0, 1, 2, 3, 4 or 5.")
