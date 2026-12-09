@@ -40,6 +40,17 @@ if actual_regions == expected_regions:
 else:
     print("Region validation failed.")
 
+# Validate that every day has all 5 regions
+zones_per_day = df.groupby("date")["region"].nunique()
+incomplete_days = zones_per_day[zones_per_day < 5]
+
+print("Days with missing regions:", len(incomplete_days))
+
+if incomplete_days.empty:
+    print("Daily region validation passed.")
+else:
+    print("Daily region validation failed.")
+    print(incomplete_days.head(10))
 
 # Validate electricity price intervals
 df["time_start"] = pd.to_datetime(df["time_start"], utc=True)
