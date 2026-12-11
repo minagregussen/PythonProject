@@ -7,6 +7,7 @@ Case: Moelven Mjøsbruket, a sawmill (public Moelven figures plus synthetic valu
 3. When should we run a 16-hour shift to pay as little as possible?
 
 ## Quick start
+    Tested with Python 3.9.6
     pip install -r requirements.txt
     python main.py
     
@@ -27,11 +28,11 @@ The menu:
 
 ## Try this (examples)
 - **Choice 1**, type `11,25` (the sawmill's yearly use in GWh) → yearly cost per zone, cheapest zone, extra cost of the others.
-- **Choice 2**, type `NO1`, `2024-01-15`, `16` → 00:00-15:00 at 0.906 NOK/kWh. Saving 7.8 % vs. the day average (0.983) and 15.1 % vs. a normal 06:00 start (1.067).
+- **Choice 2**, type `NO1`, `2024-01-15`, `16` → cheapest consecutive production hours and savings compared with the daily average and standard 06.00 start. 
 - **Choice 2**, type a wrong zone (`NO9`) or date (`2024-13-01`) → a clear message and a new question.
-- **Choice 3** → all checks print "passed".
+- **Choice 3** → data validation results, including known timestamp irregularities. 
 - **Choice 4**, type `2022-01-01`, `2025-12-31`, `11.25`, `1.5` → risk table per zone. Use a dot as decimal sign here.
-- **Choice 5** → the sawmill uses about 11.25 GWh a year (110,000 m³ × 100 kWh/m³). Average yearly cost 2022-2025: NO4 about 2.7 MNOK, NO2 about 12.3 MNOK. NO2 varied from 6.5 MNOK (2024) to 23.9 MNOK (2022). Recommended zone: NO4.
+- **Choice 5** → the sawmill uses about 11.25 GWh a year (including active production, idle consumption and startup energy). Average yearly cost 2022-2025: NO4 about 2.7 MNOK, NO2 about 12.3 MNOK. NO2 varied from 6.5 MNOK (2024) to 23.9 MNOK (2022). Recommended zone: NO4.
 
 ## Tests
     python -m pytest
@@ -58,12 +59,16 @@ The menu:
 ## Assumptions and limitations
 - Only the spot price is counted. Grid tariff, fees and VAT are not included.
 - The cost model assumes consumption is spread evenly over the year.
-- The scheduler looks at one day at a time (1-24 hours) and assumes the shift can be moved freely.
+- The scheduler looks at one day at a time (1-24 hours) and assumes the shift can be moved freely whitin the applicable production constraints. 
 - On the last Sunday in October the API gives one 2-hour row (clocks go back). The scheduler then says "Scheduling unavailable" instead of giving a wrong block.
 - Choice 4 only accepts a dot as decimal sign (`11.25`, not `11,25`).
-- Choice 4 and 5 need the full data file (`data/electricity_prices.csv`).
+- Choice 4 and 5 and the dashboard need the full data file (`data/electricity_prices.csv`).
 - Prices are historical, not forecasts.
-- The dashboard's Production scheduling tab uses a 16-hour shift, with permitted start times between 00:00 and 08:00.
+- The dashboard's Production scheduling tab in the Moelven scenario uses a 16-hour shift, with permitted start times between 00:00 and 08:00.
+- Relative savings are not calculated when the reference price is zero or negative.
+- Sensitivity analyses assess the impact of excluding five dates with known timestamp irregularities.
+- Location recommendations are based solely on electricity costs and exclude factors such as grid capacity, labour and transpor costs.
+- Estimated shift savings exclude changes in idle electricity costs, initial startup costs and labour costs. 
 
 ## Data source
 hvakosterstrommen.no API: https://www.hvakosterstrommen.no/strompris-api (Nord Pool day-ahead prices)
