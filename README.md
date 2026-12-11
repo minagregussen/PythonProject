@@ -7,7 +7,7 @@ Case: Moelven Mjøsbruket, a sawmill (public Moelven figures plus synthetic valu
 3. When should we run a 16-hour shift to pay as little as possible?
 
 ## Quick start
-    Tested with Python 3.9.6
+Tested with Python 3.9.6
     pip install -r requirements.txt
     python main.py
     
@@ -28,7 +28,7 @@ The menu:
 
 ## Try this (examples)
 - **Choice 1**, type `11,25` (the sawmill's yearly use in GWh) → yearly cost per zone, cheapest zone, extra cost of the others.
-- **Choice 2**, type `NO1`, `2024-01-15`, `16` → cheapest consecutive production hours and savings compared with the daily average and standard 06.00 start. 
+- **Choice 2**, type `NO1`, `2024-01-15`, `16` → cheapest consecutive production hours and savings compared with the daily average and standard 06:00 start. 
 - **Choice 2**, type a wrong zone (`NO9`) or date (`2024-13-01`) → a clear message and a new question.
 - **Choice 3** → data validation results, including known timestamp irregularities. 
 - **Choice 4**, type `2022-01-01`, `2025-12-31`, `11.25`, `1.5` → risk table per zone. Use a dot as decimal sign here.
@@ -59,16 +59,17 @@ The menu:
 ## Assumptions and limitations
 - Only the spot price is counted. Grid tariff, fees and VAT are not included.
 - The cost model assumes consumption is spread evenly over the year.
-- The scheduler looks at one day at a time (1-24 hours) and assumes the shift can be moved freely whitin the applicable production constraints. 
-- On the last Sunday in October the API gives one 2-hour row (clocks go back). The scheduler then says "Scheduling unavailable" instead of giving a wrong block.
+- The scheduler looks at one day at a time (1-24 hours) and assumes the shift can be moved freely within the applicable production constraints. 
+- On the last Sunday in October the API gives one 2-hour row (transition to wintertime). The scheduler then says "Scheduling unavailable" instead of giving a wrong block.
 - Choice 4 only accepts a dot as decimal sign (`11.25`, not `11,25`).
-- Choice 4 and 5 and the dashboard need the full data file (`data/electricity_prices.csv`).
+- Choice 4 and 5 and the dashboard require the full data file (`data/electricity_prices.csv`).
 - Prices are historical, not forecasts.
 - The dashboard's Production scheduling tab in the Moelven scenario uses a 16-hour shift, with permitted start times between 00:00 and 08:00.
 - Relative savings are not calculated when the reference price is zero or negative.
 - Sensitivity analyses assess the impact of excluding five dates with known timestamp irregularities.
-- Location recommendations are based solely on electricity costs and exclude factors such as grid capacity, labour and transpor costs.
-- Estimated shift savings exclude changes in idle electricity costs, initial startup costs and labour costs. 
+- Location recommendations are based solely on electricity costs and exclude factors such as grid capacity, labour and transport costs.
+- Estimated shift savings exclude changes in idle electricity costs, startup costs and labour costs. 
 
-## Data source
-hvakosterstrommen.no API: https://www.hvakosterstrommen.no/strompris-api (Nord Pool day-ahead prices)
+## Data sources
+- hvakosterstrommen.no API: https://www.hvakosterstrommen.no/strompris-api (Nord Pool day-ahead prices)
+- Moelven annual report 2024 (pp. 10-11), used as background information for the industrial case and synthetic production assumptions: https://www.moelven.com/globalassets/konsern/finansielle-rapporter/annual-reports/annual_report_2024-en-web.pdf?
