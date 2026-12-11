@@ -9,6 +9,10 @@ Case: Moelven Mjøsbruket, a sawmill (public Moelven figures plus synthetic valu
 ## Quick start
     pip install -r requirements.txt
     python main.py
+    
+Alternatively open the interactive Streamlit dashboard in your browser (tabs: Location analysis, Risk analysis, Industrial case, Production scheduling):
+
+    streamlit run dashboard.py
 
 The menu:
 
@@ -32,12 +36,13 @@ The menu:
 ## Tests
     python -m pytest
 
-36 automated tests (cost model, scheduler, risk model, industrial case), all passing.
+52 automated tests (cost model, scheduler, risk model, production model, industrial case), all passing.
 
 ## Files
 | File | Purpose |
 |---|---|
 | `main.py` | Start here: menu |
+| `dashboard.py` | Interactive Streamlit dashboard |
 | `cost_model.py` | Cost comparison between zones |
 | `scheduler.py` | Cheapest continuous block of hours, compared with the 06:00 standard start |
 | `risk_model.py` | Price and cost risk per zone |
@@ -54,10 +59,11 @@ The menu:
 - Only the spot price is counted. Grid tariff, fees and VAT are not included.
 - The cost model assumes consumption is spread evenly over the year.
 - The scheduler looks at one day at a time (1-24 hours) and assumes the shift can be moved freely.
-- On the last Sunday in October the API gives one 2-hour row (clocks go back). A block that includes it is one hour longer than asked.
+- On the last Sunday in October the API gives one 2-hour row (clocks go back). The scheduler then says "Scheduling unavailable" instead of giving a wrong block.
 - Choice 4 only accepts a dot as decimal sign (`11.25`, not `11,25`).
 - Choice 4 and 5 need the full data file (`data/electricity_prices.csv`).
 - Prices are historical, not forecasts.
+- The dashboard's Production scheduling tab uses a 16-hour shift, with permitted start times between 00:00 and 08:00.
 
 ## Data source
 hvakosterstrommen.no API: https://www.hvakosterstrommen.no/strompris-api (Nord Pool day-ahead prices)
