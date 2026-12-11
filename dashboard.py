@@ -378,13 +378,21 @@ with schedule_tab:
         max_value=pd.Timestamp("2025-12-31").date()
     )
 
-    hours_needed = col3.number_input(
-        "Production hours",
-        min_value=1,
-        max_value=24,
-        value=16,
-        step=1
-    )
+    if scenario == "Moelven Mjosbruket":
+        hours_needed = int(parameters["operating_hours"])
+
+        col3.metric(
+            "Production hours",
+            hours_needed
+        )
+    else:
+        hours_needed = col3.number_input(
+            "Production hours",
+            min_value=1,
+            max_value=24,
+            value=16,
+            step=1
+        )
 
     day = df[
         (df["region"] == region)
@@ -421,9 +429,18 @@ with schedule_tab:
             )
 
         else:
-            cheapest = find_cheapest_block(
-                day, int(hours_needed)
-            )
+            if scenario == "Moelven Mjosbruket":
+                cheapest = find_cheapest_block(
+                    day,
+                    int(hours_needed),
+                    earliest_start=int(parameters["earliest_start"]),
+                    latest_start=int(parameters["latest_start"]),
+                    start_interval=int(parameters["start_interval"])
+                )
+            else:
+                cheapest = find_cheapest_block(
+                    day, int(hours_needed)
+                )
 
             cheapest_price = cheapest["NOK_per_kWh"].mean()
             daily_price = day["NOK_per_kWh"].mean()
@@ -477,8 +494,15 @@ with schedule_tab:
             # Compare with standard production hours
             st.subheader("Potential electricity cost savings")
 
-            if 6 + hours_needed <= len(day):
-                standard = day.iloc[6:6 + int(hours_needed)]
+            if scenario == "Moelven Mjosbruket":
+                standard_start = int(parameters["standard_start"])
+            else:
+                standard_start = 6
+
+            if standard_start + hours_needed <= len(day):
+                standard = day.iloc[
+                    standard_start:standard_start + int(hours_needed)
+                ]
                 standard_price = standard["NOK_per_kWh"].mean()
 
                 price_saving = standard_price - cheapest_price

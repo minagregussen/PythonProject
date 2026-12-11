@@ -1,19 +1,65 @@
 import pandas as pd
 from pathlib import Path
 
+def find_cheapest_block(
+    day, hours_needed,
+    earliest_start=0,
+    latest_start=23,
+    start_interval=1
+):
+    """Return the cheapest block of consecutive production hours."""
 
-def find_cheapest_block(day, hours_needed):
-    """Return the cheapest block of hours in a row for one day.
+    if not isinstance(hours_needed, int) or not 1 <= hours_needed <= 24:
+        raise ValueError("Production hours must be an integer from 1 to 24.")
 
-    day: the price rows for one zone and one date.
-    hours_needed: how many hours the job must run without stopping.
-    """
     if hours_needed > len(day):
         raise ValueError(f"The day only has {len(day)} hours of data.")
-    day = day.sort_values("time_start").reset_index(drop=True)
+
+    day = day.copy()
+
+    day["start_utc"] = pd.to_datetime(day["time_start"], utc=True)
+    day = day.sort_values("start_utc").reset_index(drop=True)
+
+    if "time_end" in day.columns:
+        end_utc = pd.to_datetime(day["time_end"], utc=True)
+
+        durations = (
+            end_utc - day["start_utc"]
+        ).dt.total_seconds() / 3600
+
+        if not durations.eq(1).all():
+            raise ValueError("Irregular electricity price intervals.")
+
+    gaps = day["start_utc"].diff().dropna()
+
+    if not gaps.eq(pd.Timedelta(hours=1)).all():
+        raise ValueError("Electricity price intervals are not consecutive.")
+
     block_average = day["NOK_per_kWh"].rolling(hours_needed).mean()
+
+    start_hours = (
+        pd.to_datetime(day["time_start"], utc=True)
+        .dt.tz_convert("Europe/Oslo")
+        .dt.hour
+        .shift(hours_needed - 1)
+    )
+
+    valid_starts = (
+            (start_hours >= earliest_start)
+            & (start_hours <= latest_start)
+            & ((start_hours - earliest_start) % start_interval == 0)
+    )
+
+    block_average = block_average.where(valid_starts)
+
+    if block_average.dropna().empty:
+        raise ValueError("No feasible production shift found.")
+
     end = block_average.idxmin()
-    return day.iloc[end - hours_needed + 1 : end + 1]
+
+    return day.iloc[end - hours_needed + 1:end + 1].drop(
+        columns=["start_utc"]
+    )
 
 
 if __name__ == "__main__":
@@ -52,23 +98,36 @@ if __name__ == "__main__":
 
     # Keep only that zone and day, then find the cheapest block
     day = df[(df["region"] == region) & (df["date"] == date)]
-    cheapest = find_cheapest_block(day, hours_needed)
+    try:
+        cheapest = find_cheapest_block(day, hours_needed)
+    except ValueError as error:
+        print(f"Scheduling unavailable: {error}")
+        raise SystemExit(0)
 
     print(f"Cheapest {hours_needed} hours in {region} on {date}:")
     print(cheapest[["time_start", "NOK_per_kWh"]])
     print(f"Average price: {cheapest['NOK_per_kWh'].mean():.3f} NOK/kWh")
     print(f"Day average:   {day['NOK_per_kWh'].mean():.3f} NOK/kWh")
-    saving = (1 - cheapest["NOK_per_kWh"].mean() / day["NOK_per_kWh"].mean()) * 100
-    print(f"Saving vs. day average: {saving:.1f} %")
+    daily_price = day["NOK_per_kWh"].mean()
+    cheapest_price = cheapest["NOK_per_kWh"].mean()
+
+    if daily_price > 0:
+        saving = (1 - cheapest_price / daily_price) * 100
+        print(f"Saving vs. day average: {saving:.1f} %")
+    else:
+        print("Relative saving unavailable: non-positive daily price.")
 
     # Compare with the normal shift start at 06:00
     day = day.sort_values("time_start").reset_index(drop=True)
     if 6 + hours_needed <= len(day):
         standard = day.iloc[6 : 6 + hours_needed]
         standard_price = standard["NOK_per_kWh"].mean()
-        saving_standard = (1 - cheapest["NOK_per_kWh"].mean() / standard_price) * 100
-        print(f"Normal start 06:00:   {standard_price:.3f} NOK/kWh")
-        print(f"Saving vs. normal start: {saving_standard:.1f} %")
+        print(f"Normal start 06:00: {standard_price:.3f} NOK/kWh")
+
+        if standard_price > 0:
+            saving_standard = (1 - cheapest_price / standard_price) * 100
+            print(f"Saving vs. normal start: {saving_standard:.1f} %")
+        else:
+            print("Relative saving unavailable: non-positive standard price.")
     else:
         print("A shift this long cannot start at 06:00 and end the same day.")
-        
