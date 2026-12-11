@@ -30,9 +30,9 @@ def find_cheapest_block(
         if not durations.eq(1).all():
             raise ValueError("Irregular electricity price intervals.")
 
-    gaps = day["start_utc"].diff().dropna()
+        gaps = day["start_utc"].diff().dropna()
 
-    if not gaps.eq(pd.Timedelta(hours=1)).all():
+    if not gaps.dt.total_seconds().eq(3600).all():
         raise ValueError("Electricity price intervals are not consecutive.")
 
     block_average = day["NOK_per_kWh"].rolling(hours_needed).mean()
