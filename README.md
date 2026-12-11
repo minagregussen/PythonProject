@@ -7,7 +7,7 @@ Case: Moelven Mjøsbruket, a sawmill (public Moelven figures plus synthetic valu
 3. When should we run a 16-hour shift to pay as little as possible?
 
 ## Quick start
-Tested with Python 3.9.6
+Tested with Python 3.9.6 and 3.13
     pip install -r requirements.txt
     python main.py
     
