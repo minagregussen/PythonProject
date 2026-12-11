@@ -8,6 +8,7 @@ Case: Moelven Mjøsbruket, a sawmill (public Moelven figures plus synthetic valu
 
 ## Quick start
 Tested with Python 3.9.6 and 3.13
+
     pip install -r requirements.txt
     python main.py
     
