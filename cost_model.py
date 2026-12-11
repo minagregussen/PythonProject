@@ -125,12 +125,12 @@ if __name__ == "__main__":
     print("Additional annual cost compared to cheapest region:")
     print(cost_difference.map(lambda x: f"{x:,.2f}"))
 
-
-    # Sensitivity analysis excluding DST transition days
+    # Sensitivity analysis excluding dates with timestamp anomalies
     dst_dates = [
         "2022-10-30",
         "2023-10-29",
         "2024-10-27",
+        "2024-10-28",
         "2025-10-26"
     ]
 

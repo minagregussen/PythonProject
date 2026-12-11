@@ -401,15 +401,20 @@ if __name__ == "__main__":
 
     filtered_df = df[~df["date"].isin(affected_dates)]
 
-    adjusted_risk = calculate_risk_summary(
-        filtered_df, start_date, end_date, price_threshold
-    )
+    if filtered_df["date"].between(start_date, end_date).any():
+        adjusted_risk = calculate_risk_summary(
+            filtered_df, start_date, end_date, price_threshold
+        )
 
-    print("Risk sensitivity analysis:")
-    print(adjusted_risk.round(4).to_string())
+        print("Risk sensitivity analysis:")
+        print(adjusted_risk.round(4).to_string())
 
-    print("Changes in risk indicators:")
-    print((adjusted_risk - risk_summary).round(4).to_string())
+        print("Changes in risk indicators:")
+        print((adjusted_risk - risk_summary).round(4).to_string())
+
+    else:
+        print("Risk sensitivity analysis unavailable: "
+              "no observations remain after excluding affected dates.")
 
     results = run_risk_analysis(
         df, start_date, end_date,

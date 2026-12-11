@@ -1,6 +1,4 @@
 parameter,value,unit,source
-group_annual_electricity,22700000,kWh,Moelven 2024
-group_annual_timber_production,2000000,m3,Moelven 2024
 annual_production,110000,m3,Mjosbruket reference
 energy_per_m3,100,kWh/m3,Synthetic
 production_days,250,days,Synthetic
@@ -9,6 +7,5 @@ standard_start,6,hour,Synthetic
 earliest_start,0,hour,Synthetic
 start_interval,1,hour,Synthetic
 latest_start,8,hour,Synthetic
-electricity_markup,0.05,NOK/kWh,Synthetic
 idle_power,100,kW,Synthetic
 startup_energy,200,kWh,Synthetic

@@ -35,9 +35,13 @@ if __name__ == "__main__":
             break
 
         if choice in PROGRAMS:
-            runpy.run_path(
-                str(PROGRAMS[choice]),
-                run_name="__main__"
-            )
+            try:
+                runpy.run_path(
+                    str(PROGRAMS[choice]),
+                    run_name="__main__"
+                )
+            except SystemExit as error:
+                if error.code not in (0, None):
+                    print(f"Program exited with code {error.code}.")
         else:
             print("Please type 0, 1, 2, 3, 4 or 5.")
