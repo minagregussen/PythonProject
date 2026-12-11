@@ -72,4 +72,4 @@ The menu:
 
 ## Data sources
 - hvakosterstrommen.no API: https://www.hvakosterstrommen.no/strompris-api (Nord Pool day-ahead prices)
-- Moelven annual report 2024 (pp. 10-11), used as background information for the industrial case and synthetic production assumptions: https://www.moelven.com/globalassets/konsern/finansielle-rapporter/annual-reports/annual_report_2024-en-web.pdf?
+- Moelven annual report 2024 (pp. 10-11), used as background information for the industrial case and synthetic production assumptions: https://www.moelven.com/globalassets/konsern/finansielle-rapporter/annual-reports/annual_report_2024-en-web.pdf
